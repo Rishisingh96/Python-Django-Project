@@ -25,9 +25,25 @@ urlpatterns = [
     path('', views.home, name='home'),  # Root URL (homepage)
     # path('index/', views.index, name='index'),  # Root URL (homepage)
     path('movies-us/', views.movies, name='movies'),
+    # path('movies/<int:movie_id>/', views.movie_detail, name='movie_detail'),
+    path('movies/<slug>/', views.movie_detail, name='movie_detail'),
     path('theatres-us/', views.theatres, name='theatres'),
     path('booking-us/', views.booking, name='booking'),
+
+    #Admin
+    path('adminmove/', views.adminmove, name="adminmovesave"),
+    
+    # Authentication URLs
     path('signup_login-us/', views.signup_login, name='signup_login'),
+    path('signup/', views.user_signup, name='signup'),
+    path('login/', views.user_login, name='login'),
+    path('logout/', views.user_logout, name='logout'),
+    
+    # Profile URLs
+    path('profile/', views.profile, name='profile'),
+    path('profile/edit/', views.edit_profile, name='edit_profile'),
+    
+    # Other URLs
     path('userform/', views.userForm),
     path('submitform/', views.submitform, name='submitform'),
     path('thankyou/', views.Thankyou),

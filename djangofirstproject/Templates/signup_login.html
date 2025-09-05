@@ -1,35 +1,189 @@
-{% extends "base.html" %} {% block content %}
+{% extends "base.html" %} 
+{% load static %}
+{% block content %}
+
+<style>
+.container {
+  max-width: 600px;
+  margin: 50px auto;
+  padding: 20px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 0 20px rgba(0,0,0,0.1);
+}
+
+.form-container {
+  margin-bottom: 20px;
+}
+
+.form-container h2 {
+  text-align: center;
+  color: #333;
+  margin-bottom: 30px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-control {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.btn {
+  width: 100%;
+  padding: 12px;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.btn:hover {
+  background: #0056b3;
+}
+
+.btn-secondary {
+  background: #6c757d;
+}
+
+.btn-secondary:hover {
+  background: #545b62;
+}
+
+.toggle-link {
+  text-align: center;
+  margin-top: 20px;
+  cursor: pointer;
+  color: #007bff;
+  text-decoration: underline;
+}
+
+.hidden {
+  display: none;
+}
+
+.alert {
+  padding: 12px;
+  margin-bottom: 20px;
+  border-radius: 5px;
+}
+
+.alert-success {
+  background: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.alert-danger {
+  background: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+.errorlist {
+  list-style: none;
+  padding: 0;
+  margin: 5px 0;
+}
+
+.errorlist li {
+  color: #dc3545;
+  font-size: 14px;
+}
+</style>
 
 <div class="container">
+  <!-- Display Messages -->
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  {% endif %}
+
   <!-- Login Form -->
-  <div id="loginForm">
+  <div id="loginForm" class="form-container">
     <h2>Login</h2>
-    <input type="email" placeholder="Email" id="loginEmail" required />
-    <input type="password" placeholder="Password" id="loginPassword" required />
-    <button onclick="login()">Login</button>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="login" value="1">
+      
+      <div class="form-group">
+        {{ login_form.username.label_tag }}
+        {{ login_form.username }}
+        {{ login_form.username.errors }}
+      </div>
+      
+      <div class="form-group">
+        {{ login_form.password.label_tag }}
+        {{ login_form.password }}
+        {{ login_form.password.errors }}
+      </div>
+      
+      <button type="submit" class="btn">Login</button>
+      {{ login_form.non_field_errors }}
+    </form>
+    
     <p class="toggle-link" onclick="toggleForms()">
       Don't have an account? Sign Up
     </p>
   </div>
 
   <!-- Signup Form -->
-  <div id="signupForm" class="hidden">
+  <div id="signupForm" class="form-container hidden">
     <h2>Sign Up</h2>
-    <input type="text" placeholder="Full Name" id="signupName" required />
-    <input type="email" placeholder="Email" id="signupEmail" required />
-    <input
-      type="password"
-      placeholder="Password"
-      id="signupPassword"
-      required
-    />
-    <input
-      type="password"
-      placeholder="Confirm Password"
-      id="signupConfirmPassword"
-      required
-    />
-    <button onclick="signup()">Sign Up</button>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="signup" value="1">
+      
+      <div class="form-group">
+        {{ signup_form.username.label_tag }}
+        {{ signup_form.username }}
+        {{ signup_form.username.errors }}
+      </div>
+      
+      <div class="form-group">
+        {{ signup_form.first_name.label_tag }}
+        {{ signup_form.first_name }}
+        {{ signup_form.first_name.errors }}
+      </div>
+      
+      <div class="form-group">
+        {{ signup_form.last_name.label_tag }}
+        {{ signup_form.last_name }}
+        {{ signup_form.last_name.errors }}
+      </div>
+      
+      <div class="form-group">
+        {{ signup_form.email.label_tag }}
+        {{ signup_form.email }}
+        {{ signup_form.email.errors }}
+      </div>
+      
+      <div class="form-group">
+        {{ signup_form.password1.label_tag }}
+        {{ signup_form.password1 }}
+        {{ signup_form.password1.errors }}
+      </div>
+      
+      <div class="form-group">
+        {{ signup_form.password2.label_tag }}
+        {{ signup_form.password2 }}
+        {{ signup_form.password2.errors }}
+      </div>
+      
+      <button type="submit" class="btn">Sign Up</button>
+      {{ signup_form.non_field_errors }}
+    </form>
+    
     <p class="toggle-link" onclick="toggleForms()">
       Already have an account? Login
     </p>
@@ -42,37 +196,17 @@
     document.getElementById("signupForm").classList.toggle("hidden");
   }
 
-  function login() {
-    let email = document.getElementById("loginEmail").value;
-    let password = document.getElementById("loginPassword").value;
-    if (email && password) {
-      alert(`Logged in as ${email}`);
-    } else {
-      alert("Please fill in all fields.");
-    }
-  }
+  // Show signup form if there are signup errors
+  {% if signup_form.errors %}
+    document.getElementById("loginForm").classList.add("hidden");
+    document.getElementById("signupForm").classList.remove("hidden");
+  {% endif %}
 
-  function signup() {
-    let name = document.getElementById("signupName").value;
-    let email = document.getElementById("signupEmail").value;
-    let password = document.getElementById("signupPassword").value;
-    let confirmPassword = document.getElementById(
-      "signupConfirmPassword"
-    ).value;
-
-    if (!name || !email || !password || !confirmPassword) {
-      alert("Please fill in all fields.");
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      alert("Passwords do not match.");
-      return;
-    }
-
-    alert(`Account created for ${name}`);
-    toggleForms();
-  }
+  // Show login form if there are login errors
+  {% if login_form.errors %}
+    document.getElementById("signupForm").classList.add("hidden");
+    document.getElementById("loginForm").classList.remove("hidden");
+  {% endif %}
 </script>
 
 {% endblock %}

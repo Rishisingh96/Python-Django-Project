@@ -45,10 +45,12 @@ INSTALLED_APPS = [
     'cloudinary_storage',
 
     # Your custom apps
-    'service',
+    'djangofirstproject',  # Add main app for UserProfile model
+    'moves',
 
     'tinymce',
-    'news'
+    'news',
+    # django-autoslug does not require app registration; ensure it's installed via pip
 ]
 
 MIDDLEWARE = [
@@ -130,6 +132,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Login/Logout redirect settings
+LOGIN_REDIRECT_URL = 'profile'
+LOGOUT_REDIRECT_URL = 'home'
+LOGIN_URL = 'login'
 
 # Static files
 STATIC_URL = 'static/'

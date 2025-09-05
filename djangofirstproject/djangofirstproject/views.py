@@ -1,14 +1,19 @@
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render, redirect
-from .forms import UsersForm
-from service.models import Service
+from django.contrib.auth import login, authenticate, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from .forms import UsersForm, SignUpForm, LoginForm, UserProfileForm, UserUpdateForm
+from .models import UserProfile
+from moves.models import Movie
+from django.core.paginator import Paginator
 
 
 # def home(request):
-#     ServiceData = Service.objects.all()
-#     for a in ServiceData:
-#         print(a.service_icon)
-#     print(Service)
+#     MovieData = Movie.objects.all()
+#     for a in MovieData:
+#         print(a.poster)
+#     print(Movie)
 #     data = {
 #         'title':'Home Page',
 #         'rishi':"Welcome to rishi app",
@@ -26,15 +31,32 @@ def home(request):
 
 
 def movies(request):
-    # serviceData = Service.objects.all() # all data
-    serviceData = Service.objects.all().order_by('service_title') # order by title
-    # serviceData = Service.objects.all().order_by('-service_title') # order by title in reverse order
-    # serviceData = Service.objects.all().order_by('-service_title')[:2] # order by title in reverse order and limit 2
-    # serviceData = Service.objects.all().order_by('-service_title')[2:4] # order by title in reverse order and limit 2
+    # movieData = Movie.objects.all() # all data
+    movieData = Movie.objects.all().order_by('title') # order by title
+    # movieData = Movie.objects.all().order_by('-title') # order by title in reverse order
+    # movieData = Movie.objects.all().order_by('-title')[:2] # order by title in reverse order and limit 2
+    # movieData = Movie.objects.all().order_by('-title')[2:4] # order by title in reverse order and limit 2
+
+    # Pagination apply
+    paginator = Paginator(movieData,2)
+    page_number = request.GET.get('page')
+    MovieDataFinal = paginator.get_page(page_number)
+
+
     data = {
-        'serviceData' : serviceData
+        # 'movieData' : movieData
+        'movieData' : MovieDataFinal,
+
     }
     return render(request, "movies.html", data)
+
+# def movie_detail(request, movie_id):
+def movie_detail(request, slug):
+    # movie = Movie.objects.filter(id=movie_id).first()
+    movie = Movie.objects.filter(movie_slug=slug).first()
+    if not movie:
+        return HttpResponse("Movie not found", status=404)
+    return render(request, "movie_detail.html", {"movie": movie})
 
 def theatres(request):
     return render(request, "theatres.html")
@@ -42,8 +64,129 @@ def theatres(request):
 def booking(request):
     return render(request, "booking.html")
 
+# djangofirstproject/views.py
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from moves.forms import MovieForm  # <-- import form
+from moves.models import Movie
+
+def adminmove(request):
+    if request.method == "POST":
+        form = MovieForm(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "🎉 Movie added successfully!")
+            return redirect('adminmovesave')  # Same page redirect
+    else:
+        form = MovieForm()
+
+    context = {
+        'form': form
+    }
+    return render(request, "Admin_movesave.html", context)
+
+
 def signup_login(request):
-    return render(request, "signup_login.html")
+    signup_form = SignUpForm()
+    login_form = LoginForm()
+    
+    if request.method == 'POST':
+        if 'signup' in request.POST:
+            signup_form = SignUpForm(request.POST)
+            if signup_form.is_valid():
+                user = signup_form.save()
+                username = signup_form.cleaned_data.get('username')
+                messages.success(request, f'Account created for {username}! You can now log in.')
+                return redirect('signup_login')
+        
+        elif 'login' in request.POST:
+            login_form = LoginForm(request, data=request.POST)
+            if login_form.is_valid():
+                username = login_form.cleaned_data.get('username')
+                password = login_form.cleaned_data.get('password')
+                user = authenticate(username=username, password=password)
+                if user is not None:
+                    login(request, user)
+                    messages.success(request, f'Welcome back, {user.first_name}!')
+                    return redirect('profile')
+    
+    context = {
+        'signup_form': signup_form,
+        'login_form': login_form
+    }
+    return render(request, "signup_login.html", context)
+
+def user_signup(request):
+    if request.method == 'POST':
+        form = SignUpForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            username = form.cleaned_data.get('username')
+            messages.success(request, f'Account created for {username}! You can now log in.')
+            return redirect('signup_login')
+    else:
+        form = SignUpForm()
+    return render(request, 'signup.html', {'form': form})
+
+def user_login(request):
+    if request.method == 'POST':
+        form = LoginForm(request, data=request.POST)
+        if form.is_valid():
+            username = form.cleaned_data.get('username')
+            password = form.cleaned_data.get('password')
+            user = authenticate(username=username, password=password)
+            if user is not None:
+                login(request, user)
+                messages.success(request, f'Welcome back, {user.first_name}!')
+                next_page = request.GET.get('next')
+                return redirect(next_page) if next_page else redirect('profile')
+    else:
+        form = LoginForm()
+    return render(request, 'login.html', {'form': form})
+
+def user_logout(request):
+    logout(request)
+    messages.success(request, 'You have been logged out successfully!')
+    return redirect('home')
+
+@login_required
+def profile(request):
+    try:
+        profile = request.user.userprofile
+    except UserProfile.DoesNotExist:
+        profile = UserProfile.objects.create(user=request.user)
+    
+    context = {
+        'user': request.user,
+        'profile': profile
+    }
+    return render(request, 'profile.html', context)
+
+@login_required
+def edit_profile(request):
+    try:
+        profile = request.user.userprofile
+    except UserProfile.DoesNotExist:
+        profile = UserProfile.objects.create(user=request.user)
+    
+    if request.method == 'POST':
+        user_form = UserUpdateForm(request.POST, instance=request.user)
+        profile_form = UserProfileForm(request.POST, request.FILES, instance=profile)
+        
+        if user_form.is_valid() and profile_form.is_valid():
+            user_form.save()
+            profile_form.save()
+            messages.success(request, 'Your profile has been updated successfully!')
+            return redirect('profile')
+    else:
+        user_form = UserUpdateForm(instance=request.user)
+        profile_form = UserProfileForm(instance=profile)
+    
+    context = {
+        'user_form': user_form,
+        'profile_form': profile_form
+    }
+    return render(request, 'edit_profile.html', context)
 
 def Thankyou(request):
     if request.method == "GET":

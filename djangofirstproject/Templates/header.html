@@ -24,9 +24,20 @@
       <li class="{% if request.path == '/theatres-us/' %}active{% endif %}">
         <a href="{% url 'theatres' %}">Theatres</a>
       </li>
+      {% if user.is_authenticated %}
+      <li class="{% if request.path == '/profile/' %}active{% endif %}">
+        <a href="{% url 'profile' %}"
+          >Profile ({{ user.first_name|default:user.username }})</a
+        >
+      </li>
+      <li>
+        <a href="{% url 'logout' %}">Logout</a>
+      </li>
+      {% else %}
       <li class="{% if request.path == '/signup_login-us/' %}active{% endif %}">
         <a href="{% url 'signup_login' %}">Signup/Login</a>
       </li>
+      {% endif %}
     </ul>
   </nav>
 </header>

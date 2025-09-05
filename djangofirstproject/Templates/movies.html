@@ -1,43 +1,103 @@
-{% extends 'base.html' %} {% block content %} {% load static %}
+{% extends 'base.html' %} {% load static %} {% block content %}
+
 <!-- ====== Search Bar ====== -->
-<div class="search-bar">
-  <input type="text" id="searchInput" placeholder="Search movies..." />
-  <button onclick="searchMovies()">Search</button>
+<div class="search-bar d-flex justify-content-center my-4">
+  <input
+    type="text"
+    id="searchInput"
+    class="form-control w-50"
+    placeholder="Search movies..."
+  />
+  <button class="btn btn-danger ms-2" onclick="searchMovies()">Search</button>
 </div>
 
 <!-- ====== Movies Grid ====== -->
-<section class="movies-grid" id="moviesList">
-  <!-- Example Movie Cards -->
-  {% for service in serviceData %}
-  <div class="movie-card">
-    <img
-      src="{{ service.service_icon.url }}"
-      alt="{{ service.service_title }}"
-    />
-    <div class="movie-info">
-      <h3>{{ service.service_title }}</h3>
-      <p>{{ service.service_genre }}</p>
-      <p>{{ service.service_long_des | safe }}</p>
+<section class="row" id="moviesList">
+  {% for movie in movieData %}
+  <div class="col-md-3 mb-4 movie-card">
+    <div class="card h-100 shadow-lg">
+      <!-- Poster clickable open new tab -->
+      <a href="{% url 'movie_detail' movie.movie_slug %}" target="_blank">
+        <img
+          src="{{ movie.poster.url }}"
+          class="card-img-top bg-black"
+          alt="{{ movie.title }}"
+          style="height: 320px; object-fit: contain; background-color: #000"
+          loading="lazy"
+        />
+      </a>
+
+      <div class="card-body bg-dark text-white">
+        <!-- Title clickable -->
+        <h5 class="card-title mb-1">
+          <a
+            class="text-white text-decoration-none"
+            href="{% url 'movie_detail' movie.movie_slug %}"
+            >{{ movie.title }}</a
+          >
+        </h5>
+        <!-- Genre only -->
+        <p class="card-text text-white">Genre: {{ movie.genre }}</p>
+      </div>
     </div>
   </div>
+  {% empty %}
+  <p class="text-center text-white">No movies found.</p>
   {% endfor %}
-
-  <!-- ====== JavaScript ====== -->
-  <script>
-    function searchMovies() {
-      let input = document.getElementById("searchInput").value.toLowerCase();
-      let movies = document.querySelectorAll(".movie-card");
-
-      movies.forEach((movie) => {
-        let title = movie.querySelector("h3").innerText.toLowerCase();
-        if (title.includes(input)) {
-          movie.style.display = "block";
-        } else {
-          movie.style.display = "none";
-        }
-      });
-    }
-  </script>
-
-  {% endblock %}
 </section>
+
+<!-- ====== Pagination ====== -->
+<nav aria-label="Movies pagination">
+  <ul class="pagination justify-content-center">
+    <!-- Previous Button -->
+    {% if movieData.has_previous %}
+    <li class="page-item">
+      <a
+        class="page-link"
+        href="?page={{ movieData.previous_page_number }}"
+        tabindex="-1"
+        >Previous</a
+      >
+    </li>
+    {% else %}
+    <li class="page-item disabled"><span class="page-link">Previous</span></li>
+    {% endif %}
+
+    <!-- Page Numbers -->
+    {% for num in movieData.paginator.page_range %}
+    <li class="page-item {% if movieData.number == num %}active{% endif %}">
+      <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+    </li>
+    {% endfor %}
+
+    <!-- Next Button -->
+    {% if movieData.has_next %}
+    <li class="page-item">
+      <a class="page-link" href="?page={{ movieData.next_page_number }}"
+        >Next</a
+      >
+    </li>
+    {% else %}
+    <li class="page-item disabled"><span class="page-link">Next</span></li>
+    {% endif %}
+  </ul>
+</nav>
+
+<!-- ====== JavaScript Search ====== -->
+<script>
+  function searchMovies() {
+    let input = document.getElementById("searchInput").value.toLowerCase();
+    let movies = document.querySelectorAll(".movie-card");
+
+    movies.forEach((movie) => {
+      let title = movie.querySelector(".card-title").innerText.toLowerCase();
+      if (title.includes(input)) {
+        movie.style.display = "block";
+      } else {
+        movie.style.display = "none";
+      }
+    });
+  }
+</script>
+
+{% endblock %}
